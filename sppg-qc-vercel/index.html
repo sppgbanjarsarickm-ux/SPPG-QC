@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPPG Raw Material QC</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
+    .container { max-width: 480px; margin: auto; }
+    input, select, button { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: none; font-size: 15px; margin-top: 10px; }
+    input, select { background: #1e293b; color: white; }
+    .check-group { background: #1e293b; padding: 12px; border-radius: 10px; margin-top: 10px; font-size: 14px; }
+    .check-group label { display: flex; align-items: center; gap: 10px; margin: 8px 0; cursor: pointer; }
+    .check-group input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
+    button { background: #22c55e; color: #052e16; font-weight: bold; cursor: pointer; font-size: 16px; }
+    button:disabled { background: #64748b; color: #e2e8f0; }
+    video { width: 100%; border-radius: 12px; margin-top: 12px; background: #000; aspect-ratio: 4/3; object-fit: cover; }
+    .card { margin-top: 16px; padding: 16px; border-radius: 12px; background: #1e293b; }
+    .badge { display: inline-block; padding: 5px 10px; border-radius: 6px; font-weight: bold; font-size: 13px; }
+    .LOLOS { background: #16a34a; color: white; }
+    .SORTIR { background: #eab308; color: black; }
+    .TOLAK { background: #dc2626; color: white; }
+    .riwayat-item { border-top: 1px solid #334155; padding: 10px 0; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>SPPG Quality Control</h2>
+
+    <input type="text" id="supplier" placeholder="Nama Supplier (misal: CV Tani Makmur)" />
+
+    <select id="kategori">
+      <option value="sayur">Sayuran</option>
+      <option value="daging">Daging &amp; Ikan</option>
+      <option value="nabati">Protein Nabati (Tahu/Tempe/Kacang)</option>
+      <option value="buah">Buah-buahan</option>
+      <option value="karbohidrat">Beras &amp; Karbohidrat (Beras/Kentang/Umbi)</option>
+    </select>
+
+    <div class="check-group">
+      <strong>Verifikasi Fisik Langsung (Wajib):</strong>
+      <label><input type="checkbox" id="bauNormal" checked /> Bau segar/normal (tidak apek/asam/busuk)</label>
+      <label><input type="checkbox" id="teksturNormal" checked /> Kondisi fisik normal (tidak berlendir/lembap/berkutu)</label>
+    </div>
+
+    <video id="camera" autoplay playsinline></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <button id="scanBtn" onclick="ambilDanCek()">Scan &amp; Simpan ke Google Sheets</button>
+
+    <div id="hasilCard" class="card" style="display:none;">
+      <span id="statusBadge" class="badge"></span>
+      <h3 id="namaBahan" style="margin: 10px 0 6px;"></h3>
+      <p style="margin:4px 0;"><strong>Skor Visual AI:</strong> <span id="skor"></span>/100</p>
+      <ul id="temuanList" style="padding-left:18px; margin:8px 0;"></ul>
+      <p style="margin:4px 0;"><strong>Tindakan:</strong> <span id="tindakan"></span></p>
+      <p id="linkFotoWrap" style="margin:8px 0 0; display:none;"><a id="linkFoto" href="#" target="_blank">Lihat Foto Bukti di Google Drive</a></p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Riwayat Pemeriksaan Terakhir</h3>
+      <div id="riwayatList">Memuat data...</div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById("camera");
+    const canvas = document.getElementById("canvas");
+
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } }
+    }).then(stream => { video.srcObject = stream; })
+      .catch(err => alert("Gagal akses kamera: " + err));
+
+    // Filter anti-blur langsung di HP sebelum kirim
+    function cekFotoTajam(ctx, width, height) {
+      const imgData = ctx.getImageData(0, 0, width, height).data;
+      const gray = new Float32Array(width * height);
+      for (let i = 0; i < width * height; i++) {
+        gray[i] = 0.299 * imgData[i * 4] + 0.587 * imgData[i * 4 + 1] + 0.114 * imgData[i * 4 + 2];
+      }
+      let sum = 0, sumSq = 0, count = 0;
+      for (let y = 1; y < height - 1; y += 2) {
+        for (let x = 1; x < width - 1; x += 2) {
+          const idx = y * width + x;
+          const lap = 4 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - width] - gray[idx + width];
+          sum += lap;
+          sumSq += lap * lap;
+          count++;
+        }
+      }
+      const mean = sum / count;
+      const variance = (sumSq / count) - (mean * mean);
+      return variance >= 40;
+    }
+
+    async function ambilDanCek() {
+      const btn = document.getElementById("scanBtn");
+      btn.disabled = true;
+      btn.innerText = "Memverifikasi...";
+
+      const targetW = 800;
+      const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW) || 600;
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, targetW, targetH);
+
+      if (!cekFotoTajam(ctx, targetW, targetH)) {
+        alert("Foto terlalu buram/goyang. Tahan HP lebih stabil dan pastikan cahaya terang.");
+        btn.disabled = false;
+        btn.innerText = "Scan & Simpan ke Google Sheets";
+        return;
+      }
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const fotoBase64 = dataUrl.split(",")[1];
+
+      try {
+        const res = await fetch("/api/cek-kualitas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kategori: document.getElementById("kategori").value,
+            supplier: document.getElementById("supplier").value || "Umum",
+            bau_normal: document.getElementById("bauNormal").checked,
+            tekstur_normal: document.getElementById("teksturNormal").checked,
+            fotoBase64
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) { alert(data.detail || "Gagal memproses"); return; }
+        tampilkanHasil(data);
+        muatRiwayat();
+      } catch (e) {
+        alert("Koneksi error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Scan & Simpan ke Google Sheets";
+      }
+    }
+
+    function tampilkanHasil(d) {
+      document.getElementById("hasilCard").style.display = "block";
+      const badge = document.getElementById("statusBadge");
+      badge.innerText = d.status;
+      badge.className = "badge " + (d.status === "PERLU SORTIR" ? "SORTIR" : d.status);
+      document.getElementById("namaBahan").innerText = d.bahan_terdeteksi;
+      document.getElementById("skor").innerText = d.skor_kesegaran;
+      document.getElementById("tindakan").innerText = d.tindakan_staf;
+
+      const ul = document.getElementById("temuanList");
+      ul.innerHTML = "";
+      d.temuan_visual.forEach(item => {
+        const li = document.createElement("li");
+        li.innerText = item;
+        ul.appendChild(li);
+      });
+
+      if (d.link_foto) {
+        document.getElementById("linkFotoWrap").style.display = "block";
+        document.getElementById("linkFoto").href = d.link_foto;
+      }
+    }
+
+    async function muatRiwayat() {
+      try {
+        const res = await fetch("/api/cek-kualitas");
+        const list = await res.json();
+        const container = document.getElementById("riwayatList");
+        if (!list.length) { container.innerText = "Belum ada data scan di Google Sheets."; return; }
+
+        container.innerHTML = "";
+        list.forEach(item => {
+          const cls = item.status_final === "PERLU SORTIR" ? "SORTIR" : item.status_final;
+          const div = document.createElement("div");
+          div.className = "riwayat-item";
+          div.innerHTML = `
+            <div>
+              <strong>${item.bahan_terdeteksi}</strong> (${item.kategori})<br/>
+              <small style="color:#94a3b8;">${item.supplier} • Skor: ${item.skor_visual}</small>
+            </div>
+            <span class="badge ${cls}">${item.status_final}</span>
+          `;
+          container.appendChild(div);
+        });
+      } catch (e) {
+        document.getElementById("riwayatList").innerText = "Gagal memuat riwayat.";
+      }
+    }
+
+    muatRiwayat();
+  </script>
+</body>
+</html>
