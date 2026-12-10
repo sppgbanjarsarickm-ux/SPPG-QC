@@ -177,11 +177,13 @@
           const div = document.createElement("div");
           div.className = "riwayat-item";
           div.innerHTML = `
-            <div>
+            <div style="padding-right: 10px;">
               <strong>${item.bahan_terdeteksi}</strong> (${item.kategori})<br/>
-              <small style="color:#94a3b8;">${item.supplier} • Skor: ${item.skor_visual}</small>
+              <small style="color:#94a3b8;">${item.supplier} • Skor: ${item.skor_visual}</small><br/>
+              <small style="color:#cbd5e1; display:block; margin-top:4px;"><strong>Temuan:</strong> ${item.temuan || "-"}</small>
+              <small style="color:#cbd5e1; display:block; margin-top:2px;"><strong>Tindakan:</strong> ${item.tindakan || "-"}</small>
             </div>
-            <span class="badge ${cls}">${item.status_final}</span>
+            <span class="badge ${cls}" style="flex-shrink:0;">${item.status_final}</span>
           `;
           container.appendChild(div);
         });
