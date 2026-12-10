@@ -2,78 +2,386 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPPG Raw Material QC</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SPPG Material QC (Bahan Baku datang)</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
-    .container { max-width: 480px; margin: auto; }
-    input, select, button { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: none; font-size: 15px; margin-top: 10px; }
-    input, select { background: #1e293b; color: white; }
-    .check-group { background: #1e293b; padding: 12px; border-radius: 10px; margin-top: 10px; font-size: 14px; }
-    .check-group label { display: flex; align-items: center; gap: 10px; margin: 8px 0; cursor: pointer; }
-    .check-group input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
-    button { background: #22c55e; color: #052e16; font-weight: bold; cursor: pointer; font-size: 16px; }
-    button:disabled { background: #64748b; color: #e2e8f0; }
-    video { width: 100%; border-radius: 12px; margin-top: 12px; background: #000; aspect-ratio: 4/3; object-fit: cover; }
-    .card { margin-top: 16px; padding: 16px; border-radius: 12px; background: #1e293b; }
-    .badge { display: inline-block; padding: 5px 10px; border-radius: 6px; font-weight: bold; font-size: 13px; }
-    .LOLOS { background: #16a34a; color: white; }
-    .SORTIR { background: #eab308; color: black; }
-    .TOLAK { background: #dc2626; color: white; }
-    .riwayat-item { border-top: 1px solid #334155; padding: 10px 0; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-    a { color: #38bdf8; }
+    :root {
+      --bg: #f5f5f7;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --border: rgba(0, 0, 0, 0.08);
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --accent: #0071e3;
+      --green: #28cd41;
+      --green-bg: rgba(40, 205, 65, 0.14);
+      --green-text: #157a24;
+      --amber: #ff9f0a;
+      --amber-bg: rgba(255, 159, 10, 0.16);
+      --amber-text: #9a5b00;
+      --red: #ff3b30;
+      --red-bg: rgba(255, 59, 48, 0.14);
+      --red-text: #b81d13;
+      --radius: 18px;
+      --shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 16px 14px 32px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header ala macOS Toolbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.r { background: #ff5f57; }
+    .dot.y { background: #febc2e; }
+    .dot.g { background: #28c840; }
+    .title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+    .live-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green-text);
+    }
+
+    /* Card Glassmorphism Ringan */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .label-sm {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+    }
+
+    /* Segmented Pills (Sekali Sentuh) */
+    .pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .pill-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+    .pill-btn.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Checklist Toggle Elegan */
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .check-row + .check-row { border-top: 1px solid var(--border); }
+    .switch {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 42px;
+      height: 24px;
+      background: #d2d2d7;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 0.2s;
+    }
+    .switch:checked { background: var(--green); }
+    .switch:checked::after { transform: translateX(18px); }
+
+    /* Camera Viewfinder */
+    .cam-wrap {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 4 / 3;
+      border: 1px solid var(--border);
+    }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-frame {
+      position: absolute;
+      inset: 14px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.45);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    /* Primary Button */
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      box-shadow: 0 4px 14px rgba(0, 113, 227, 0.28);
+    }
+    .btn-primary:active { transform: scale(0.985); }
+    .btn-primary:disabled { background: #aeaeb2; box-shadow: none; cursor: not-allowed; }
+
+    /* Toast Notifikasi Halus */
+    .toast {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid rgba(255, 59, 48, 0.25);
+    }
+
+    /* Result & History */
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .LOLOS { background: var(--green-bg); color: var(--green-text); }
+    .SORTIR { background: var(--amber-bg); color: var(--amber-text); }
+    .TOLAK { background: var(--red-bg); color: var(--red-text); }
+
+    .score-bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: #e5e5ea;
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+    .score-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    .riwayat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .refresh-link {
+      font-size: 12px;
+      color: var(--accent);
+      background: none;
+      border: none;
+      padding: 0;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .riwayat-item {
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .riwayat-item:first-child { border-top: none; padding-top: 4px; }
+    .riwayat-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    a.drive-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 12px 6px 4px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h2>SPPG Quality Control</h2>
-
-    <input type="text" id="supplier" placeholder="Nama Supplier (misal: CV Tani Makmur)" />
-
-    <select id="kategori">
-      <option value="sayur">Sayuran</option>
-      <option value="daging">Daging &amp; Ikan</option>
-      <option value="nabati">Protein Nabati (Tahu/Tempe/Kacang)</option>
-      <option value="buah">Buah-buahan</option>
-      <option value="karbohidrat">Beras &amp; Karbohidrat (Beras/Kentang/Umbi)</option>
-    </select>
-
-    <div class="check-group">
-      <strong>Verifikasi Fisik Langsung (Wajib):</strong>
-      <label><input type="checkbox" id="bauNormal" checked /> Bau segar/normal (tidak apek/asam/busuk)</label>
-      <label><input type="checkbox" id="teksturNormal" checked /> Kondisi fisik normal (tidak berlendir/lembap/berkutu)</label>
-    </div>
-
-    <video id="camera" autoplay playsinline></video>
-    <canvas id="canvas" style="display:none;"></canvas>
-
-    <button id="scanBtn" onclick="ambilDanCek()">Scan &amp; Simpan ke Google Sheets</button>
-
-    <div id="hasilCard" class="card" style="display:none;">
-      <span id="statusBadge" class="badge"></span>
-      <h3 id="namaBahan" style="margin: 10px 0 6px;"></h3>
-      <p style="margin:4px 0;"><strong>Skor Visual AI:</strong> <span id="skor"></span>/100</p>
-      <ul id="temuanList" style="padding-left:18px; margin:8px 0;"></ul>
-      <p style="margin:4px 0;"><strong>Tindakan:</strong> <span id="tindakan"></span></p>
-      <p id="linkFotoWrap" style="margin:8px 0 0; display:none;"><a id="linkFoto" href="#" target="_blank">Lihat Foto Bukti di Google Drive</a></p>
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 class="title">SPPG Banjarsari 2 Quality Control</h1>
+      </div>
+      <span class="live-pill">AI Ready</span>
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0;">Riwayat Pemeriksaan Terakhir</h3>
-      <div id="riwayatList">Memuat data...</div>
+      <span class="label-sm">Supplier &amp; Kategori Bahan</span>
+      <input type="text" id="supplier" placeholder="Nama Supplier (misal: CV Tani Makmur)" />
+
+      <div class="pills" style="margin-top: 10px;" id="kategoriPills">
+        <button type="button" class="pill-btn active" data-val="sayur">Sayuran</button>
+        <button type="button" class="pill-btn" data-val="daging">Daging/Ikan</button>
+        <button type="button" class="pill-btn" data-val="nabati">Nabati</button>
+        <button type="button" class="pill-btn" data-val="buah">Buah</button>
+        <button type="button" class="pill-btn" data-val="karbohidrat" style="grid-column: span 2;">Beras &amp; Karbohidrat</button>
+      </div>
     </div>
+
+    <div class="card">
+      <span class="label-sm">Verifikasi Fisik Langsung (Wajib)</span>
+      <label class="check-row">
+        <span>Bau segar/normal (tidak apek/busuk)</span>
+        <input type="checkbox" class="switch" id="bauNormal" checked />
+      </label>
+      <label class="check-row">
+        <span>Fisik normal (tidak berlendir/berkutu)</span>
+        <input type="checkbox" class="switch" id="teksturNormal" checked />
+      </label>
+    </div>
+
+    <div class="cam-wrap">
+      <video id="camera" autoplay playsinline></video>
+      <div class="cam-frame"></div>
+      <canvas id="canvas" style="display:none;"></canvas>
+    </div>
+
+    <div id="toastBox" class="toast"></div>
+
+    <button id="scanBtn" class="btn-primary" onclick="ambilDanCek()">Scan &amp; Simpan ke Google Sheets</button>
+
+    <div id="hasilCard" class="card" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span id="statusBadge" class="badge"></span>
+        <span style="font-size:13px; font-weight:600;">Skor: <span id="skor">0</span>/100</span>
+      </div>
+      <h3 id="namaBahan" style="margin: 10px 0 4px; font-size: 17px;"></h3>
+      <div class="score-bar-bg"><div id="scoreFill" class="score-bar-fill"></div></div>
+      <ul id="temuanList" style="padding-left:18px; margin:8px 0; font-size:13.5px;"></ul>
+      <p style="margin:6px 0 0; font-size:13.5px;"><strong>Tindakan:</strong> <span id="tindakan"></span></p>
+      <a id="linkFoto" class="drive-link" href="#" target="_blank" style="display:none;">Lihat Foto Bukti di Google Drive &rarr;</a>
+    </div>
+
+    <div class="card">
+      <div class="riwayat-head">
+        <span class="label-sm" style="margin:0;">Riwayat Pemeriksaan Terakhir</span>
+        <button type="button" class="refresh-link" onclick="muatRiwayat()">Muat Ulang</button>
+      </div>
+      <div id="riwayatList" style="font-size:13px; color:var(--muted);">Memuat data...</div>
+    </div>
+
+    <footer>SPPG CIAMIS BANJARSARI BANJARSARI 2 . POWERED BY Greattech</footer>
   </div>
 
   <script>
     const video = document.getElementById("camera");
     const canvas = document.getElementById("canvas");
+    const toastBox = document.getElementById("toastBox");
+    let kategoriTerpilih = "sayur";
+
+    // Tombol kategori sekali sentuh
+    document.querySelectorAll(".pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        kategoriTerpilih = btn.dataset.val;
+      });
+    });
+
+    function tampilPesan(teks) {
+      toastBox.innerText = teks;
+      toastBox.style.display = "block";
+      setTimeout(() => { toastBox.style.display = "none"; }, 5000);
+    }
 
     navigator.mediaDevices.getUserMedia({
       video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } }
     }).then(stream => { video.srcObject = stream; })
-      .catch(err => alert("Gagal akses kamera: " + err));
+      .catch(err => tampilPesan("Gagal akses kamera (pastikan izin kamera aktif): " + err.message));
 
-    // Filter anti-blur langsung di HP sebelum kirim
     function cekFotoTajam(ctx, width, height) {
       const imgData = ctx.getImageData(0, 0, width, height).data;
       const gray = new Float32Array(width * height);
@@ -91,14 +399,14 @@
         }
       }
       const mean = sum / count;
-      const variance = (sumSq / count) - (mean * mean);
-      return variance >= 40;
+      return ((sumSq / count) - (mean * mean)) >= 40;
     }
 
     async function ambilDanCek() {
       const btn = document.getElementById("scanBtn");
+      toastBox.style.display = "none";
       btn.disabled = true;
-      btn.innerText = "Memverifikasi...";
+      btn.innerText = "Menganalisis & Menyimpan...";
 
       const targetW = 800;
       const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW) || 600;
@@ -108,21 +416,20 @@
       ctx.drawImage(video, 0, 0, targetW, targetH);
 
       if (!cekFotoTajam(ctx, targetW, targetH)) {
-        alert("Foto terlalu buram/goyang. Tahan HP lebih stabil dan pastikan cahaya terang.");
+        tampilPesan("Foto terlalu buram/goyang. Tahan HP lebih stabil di tempat terang.");
         btn.disabled = false;
         btn.innerText = "Scan & Simpan ke Google Sheets";
         return;
       }
 
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      const fotoBase64 = dataUrl.split(",")[1];
+      const fotoBase64 = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
 
       try {
         const res = await fetch("/api/cek-kualitas", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            kategori: document.getElementById("kategori").value,
+            kategori: kategoriTerpilih,
             supplier: document.getElementById("supplier").value || "Umum",
             bau_normal: document.getElementById("bauNormal").checked,
             tekstur_normal: document.getElementById("teksturNormal").checked,
@@ -130,11 +437,11 @@
           })
         });
         const data = await res.json();
-        if (!res.ok) { alert(data.detail || "Gagal memproses"); return; }
+        if (!res.ok) { tampilPesan(data.detail || "Gagal memproses."); return; }
         tampilkanHasil(data);
         muatRiwayat();
       } catch (e) {
-        alert("Koneksi error: " + e.message);
+        tampilPesan("Koneksi error: " + e.message);
       } finally {
         btn.disabled = false;
         btn.innerText = "Scan & Simpan ke Google Sheets";
@@ -146,8 +453,14 @@
       const badge = document.getElementById("statusBadge");
       badge.innerText = d.status;
       badge.className = "badge " + (d.status === "PERLU SORTIR" ? "SORTIR" : d.status);
+
       document.getElementById("namaBahan").innerText = d.bahan_terdeteksi;
       document.getElementById("skor").innerText = d.skor_kesegaran;
+
+      const fill = document.getElementById("scoreFill");
+      fill.style.width = d.skor_kesegaran + "%";
+      fill.style.background = d.status === "LOLOS" ? "var(--green)" : (d.status === "TOLAK" ? "var(--red)" : "var(--amber)");
+
       document.getElementById("tindakan").innerText = d.tindakan_staf;
 
       const ul = document.getElementById("temuanList");
@@ -158,9 +471,12 @@
         ul.appendChild(li);
       });
 
+      const linkEl = document.getElementById("linkFoto");
       if (d.link_foto) {
-        document.getElementById("linkFotoWrap").style.display = "block";
-        document.getElementById("linkFoto").href = d.link_foto;
+        linkEl.href = d.link_foto;
+        linkEl.style.display = "inline-block";
+      } else {
+        linkEl.style.display = "none";
       }
     }
 
@@ -177,13 +493,11 @@
           const div = document.createElement("div");
           div.className = "riwayat-item";
           div.innerHTML = `
-            <div style="padding-right: 10px;">
-              <strong>${item.bahan_terdeteksi}</strong> (${item.kategori})<br/>
-              <small style="color:#94a3b8;">${item.supplier} • Skor: ${item.skor_visual}</small><br/>
-              <small style="color:#cbd5e1; display:block; margin-top:4px;"><strong>Temuan:</strong> ${item.temuan || "-"}</small>
-              <small style="color:#cbd5e1; display:block; margin-top:2px;"><strong>Tindakan:</strong> ${item.tindakan || "-"}</small>
+            <div>
+              <strong>${item.bahan_terdeteksi}</strong> <span style="color:var(--muted);">(${item.kategori})</span>
+              <div class="riwayat-meta">${item.supplier} &bull; Skor ${item.skor_visual}/100</div>
             </div>
-            <span class="badge ${cls}" style="flex-shrink:0;">${item.status_final}</span>
+            <span class="badge ${cls}">${item.status_final}</span>
           `;
           container.appendChild(div);
         });
